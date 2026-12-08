@@ -3,13 +3,13 @@ import { useState } from 'react'
 
 const euro = new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR' })
 
-function GameCover({ game }) {
-  const [failed, setFailed] = useState(false)
+export function GameCover({ game }) {
+  const [failedCover, setFailedCover] = useState(null)
   const appId = game.storeUrl?.match(/^https:\/\/store\.steampowered\.com\/app\/(\d+)\//)?.[1]
   const cover = appId ? `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg` : game.coverImageUrl
 
-  return cover && !failed ? (
-    <img className="game-cover" src={cover} alt="" loading="lazy" onError={() => setFailed(true)} />
+  return cover && cover !== failedCover ? (
+    <img className="game-cover" src={cover} alt="" loading="lazy" onError={() => setFailedCover(cover)} />
   ) : <div className="game-cover cover-placeholder" aria-hidden="true"><Gamepad2 size={48} strokeWidth={1.4} /></div>
 }
 

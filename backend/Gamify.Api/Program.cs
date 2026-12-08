@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using Gamify.Api;
 using Gamify.Api.Ai;
 using Gamify.Api.Data;
+using Gamify.Api.PlayStation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +111,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("store-clicks", context => RateLimitPartition.GetFixedWindowLimiter(
         JwtSessions.TryReadClaims(context.User, out var userId, out _) ? userId.ToString() : "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("psn", context => RateLimitPartition.GetFixedWindowLimiter(
+        JwtSessions.TryReadClaims(context.User, out var userId, out _) ? userId.ToString() : "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var connectionString = builder.Configuration.GetConnectionString("Gamify")
@@ -128,6 +132,25 @@ builder.Services.AddHttpClient<OpenAiResponsesClient>(client =>
     client.BaseAddress = new Uri("https://api.openai.com/v1/");
     client.Timeout = Timeout.InfiniteTimeSpan;
 }).RedactLoggedHeaders(["Authorization"]);
+builder.Services.AddSingleton<PsnHistoryClient>();
+builder.Services.AddHttpClient(nameof(PsnHistoryClient), client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(40);
+    client.MaxResponseContentBufferSize = 24 * 1024 * 1024;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Gamify/1.0");
+    client.DefaultRequestHeaders.Accept.ParseAdd("text/html");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false,
+    AutomaticDecompression = System.Net.DecompressionMethods.All
+}).RemoveAllLoggers();
+builder.Services.AddHttpClient<LocalGameRecommendations>(client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:11434/");
+    client.Timeout = TimeSpan.FromSeconds(120);
+    client.MaxResponseContentBufferSize = 256 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 
 var app = builder.Build();
 

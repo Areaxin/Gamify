@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Bookmark, Clock3, Gamepad2, LogOut, Search, ShieldCheck, UserRound } from 'lucide-react'
+import { Bookmark, Clock3, Gamepad2, LogOut, Search, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import AdminUsers from './AdminUsers'
 import AuthForm from './AuthForm'
 import Profile from './Profile'
+import PsnRecommendations from './PsnRecommendations'
 import QueryHistory from './QueryHistory'
 import SavedPlaylists from './SavedPlaylists'
 import Recommendations from './Recommendations'
@@ -16,6 +17,7 @@ const sessionKey = 'gamify.session'
 
 const navigation = [
   { to: '/', label: 'Paieška', icon: Search },
+  { to: '/psn', label: 'PSN rekomendacijos', icon: Sparkles },
   { to: '/playlists', label: 'Išsaugoti grojaraščiai', icon: Bookmark },
   { to: '/history', label: 'Užklausų istorija', icon: Clock3 },
   { to: '/profile', label: 'Mano profilis', icon: UserRound },
@@ -159,6 +161,9 @@ function App() {
             ) : <Navigate to="/login" replace />} />
             <Route path="/profile" element={user ? (
               <Profile token={session.token} onUnauthorized={clearSession} onSave={setUser} />
+            ) : <Navigate to="/login" replace />} />
+            <Route path="/psn" element={user ? (
+              <PsnRecommendations token={session.token} onUnauthorized={clearSession} />
             ) : <Navigate to="/login" replace />} />
             <Route path="/playlists" element={user ? (
               <SavedPlaylists token={session.token} onUnauthorized={clearSession} />

@@ -412,6 +412,47 @@ button.history-query, button.history-query:not(:disabled):hover {
 .admin-users tr:last-child td { border-bottom: 0; }
 .admin-users td:first-child { font-variant-numeric: tabular-nums; }
 
+.psn-page { max-width: 68rem; }
+.psn-page > .panel { margin-bottom: 1rem; }
+.psn-page h2 { margin: 0 0 0.9rem; font-size: 1.24rem; }
+.psn-controls { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
+.psn-controls > label:first-child { flex: 1 1 9rem; max-width: 20rem; }
+.psn-section-heading { display: flex; flex-wrap: wrap; gap: 0.45rem 1rem; align-items: baseline; }
+.psn-history, .psn-result-list { margin: 0; padding: 0; list-style: none; }
+.psn-history > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.psn-result-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 0.75rem; }
+.psn-result-list > li {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.psn-result-list .game-details { align-items: stretch; gap: 0.65rem; }
+.psn-result-list .game-details p { color: var(--text); }
+.psn-result-list .game-details .psn-based-on {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.psn-based-on strong { color: var(--accent-light); }
+
 @media (max-width: 68rem) {
   .recommendations .playlist-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
