@@ -117,7 +117,9 @@ public sealed class UserGroupsTests
         Assert.IsType<NoContentResult>(await groups.AddMember(
             group.Id, new AddGroupMemberRequest(2), CancellationToken.None));
 
-        var ai = new OpenAiResponsesClient(new HttpClient(), Options.Create(new AiOptions()));
+        var metrics = new RequestStatistics(new DbContextOptionsBuilder<GamifyDbContext>()
+            .UseSqlite(test.Db.Database.GetDbConnection()).Options, TimeProvider.System, NullLogger<RequestStatistics>.Instance);
+        var ai = new OpenAiResponsesClient(new HttpClient(), Options.Create(new AiOptions()), metrics);
         var search = new LiveRecommendations(ai, new LiveStoreClient(new HttpClient()),
             NullLogger<LiveRecommendations>.Instance);
         var controller = new RecommendationsController(test.Db, ai, search,

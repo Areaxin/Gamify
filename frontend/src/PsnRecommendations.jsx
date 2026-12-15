@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { api, errorMessage } from './api'
 import { GameCover } from './PlaylistGames'
+import GameRating from './GameRating'
 
 const modes = {
   'local': 'Prie vienos konsolės',
@@ -135,6 +136,8 @@ export default function PsnRecommendations({ token, onUnauthorized }) {
                         </div>
                         <p>{game.description}</p>
                         <p className="psn-based-on">Pagal žaistą žaidimą <strong>{game.basedOn}</strong></p>
+                        <GameRating key={recommendations.ratings[game.title].ticket} title={game.title}
+                          initial={recommendations.ratings[game.title]} token={token} onUnauthorized={onUnauthorized} />
                       </div>
                     </li>
                   ))}

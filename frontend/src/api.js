@@ -1,7 +1,7 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
   || 'http://127.0.0.1:5218'
 
-export async function api(path, { token, body, method = 'GET', signal, keepalive } = {}) {
+export async function api(path, { token, body, method = 'GET', signal, keepalive, download } = {}) {
   const headers = {}
   if (token) headers.Authorization = `Bearer ${token}`
   if (body) headers['Content-Type'] = 'application/json'
@@ -13,6 +13,7 @@ export async function api(path, { token, body, method = 'GET', signal, keepalive
     signal,
     keepalive,
   })
+  if (response.ok && download) return response.blob()
   const data = response.headers.get('content-type')?.includes('json')
     ? await response.json()
     : null

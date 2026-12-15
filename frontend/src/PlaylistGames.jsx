@@ -1,5 +1,6 @@
 import { Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
+import GameRating from './GameRating'
 
 const euro = new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR' })
 
@@ -13,7 +14,7 @@ export function GameCover({ game }) {
   ) : <div className="game-cover cover-placeholder" aria-hidden="true"><Gamepad2 size={48} strokeWidth={1.4} /></div>
 }
 
-export default function PlaylistGames({ games, renderAction }) {
+export default function PlaylistGames({ games, renderAction, ratings, token, onUnauthorized }) {
   return (
     <ul className="playlist-games">
       {games.map(game => (
@@ -35,6 +36,8 @@ export default function PlaylistGames({ games, renderAction }) {
               {game.priceCents == null ? 'Kaina parduotuvėje'
                 : game.priceCents === 0 ? 'Nemokamas' : euro.format(game.priceCents / 100)}
             </strong>
+            {ratings?.[game.title] && <GameRating key={ratings[game.title].ticket} title={game.title}
+              initial={ratings[game.title]} token={token} onUnauthorized={onUnauthorized} />}
             {renderAction?.(game)}
           </div>
         </li>

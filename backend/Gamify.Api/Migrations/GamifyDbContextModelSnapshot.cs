@@ -39,6 +39,35 @@ namespace Gamify.Api.Migrations
                     b.ToTable("AdminAuditLogs");
                 });
 
+            modelBuilder.Entity("Gamify.Api.Data.GameRating", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GameKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "GameKey");
+
+                    b.HasIndex("UpdatedAt");
+
+                    b.ToTable("GameRatings");
+                });
+
             modelBuilder.Entity("Gamify.Api.Data.GroupMember", b =>
                 {
                     b.Property<int>("Id")
@@ -192,6 +221,28 @@ namespace Gamify.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Gamify.Api.Data.RequestMetric", b =>
+                {
+                    b.Property<long>("Second")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Errors")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Requests")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("TotalMs")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Second", "Source");
+
+                    b.ToTable("RequestMetrics");
+                });
+
             modelBuilder.Entity("Gamify.Api.Data.SavedPlaylist", b =>
                 {
                     b.Property<int>("Id")
@@ -210,10 +261,16 @@ namespace Gamify.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ShareToken")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ShareToken")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 
@@ -392,6 +449,15 @@ namespace Gamify.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("UserPlatforms");
+                });
+
+            modelBuilder.Entity("Gamify.Api.Data.GameRating", b =>
+                {
+                    b.HasOne("Gamify.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Gamify.Api.Data.GroupMember", b =>

@@ -336,7 +336,8 @@ export default function Recommendations({ profile, token, onUnauthorized, text, 
               {savingPlaylist ? 'Išsaugoma…' : 'Išsaugoti grojaraštį'}
             </button>
           </form>}
-          <PlaylistGames games={sortedGames} renderAction={game => <StoreButton game={game} token={token} />} />
+          <PlaylistGames games={sortedGames} ratings={result.ratings} token={token} onUnauthorized={onUnauthorized}
+            renderAction={game => <StoreButton game={game} token={token} />} />
         </section>
       )}
     </section>

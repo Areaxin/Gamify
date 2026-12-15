@@ -4,6 +4,7 @@ public sealed class SavedPlaylist
 {
     public int Id { get; set; }
     public int UserId { get; set; }
+    public string? ShareToken { get; set; }
     public string Name { get; set; } = "";
     public string GamesJson { get; set; } = "[]";
     public DateTimeOffset CreatedAt { get; set; }

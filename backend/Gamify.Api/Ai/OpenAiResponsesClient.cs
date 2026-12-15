@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Gamify.Api.Ai;
 
-public sealed class OpenAiResponsesClient(HttpClient httpClient, IOptions<AiOptions> options)
+public sealed class OpenAiResponsesClient(HttpClient httpClient, IOptions<AiOptions> options, RequestStatistics statistics)
 {
     public bool IsConfigured => !string.IsNullOrWhiteSpace(options.Value.ApiKey)
         && !string.IsNullOrWhiteSpace(options.Value.Model);
@@ -29,7 +29,11 @@ public sealed class OpenAiResponsesClient(HttpClient httpClient, IOptions<AiOpti
         }, cancellationToken);
     }
 
-    internal async Task<WebSearchResponse> SearchAsync(
+    internal Task<WebSearchResponse> SearchAsync(
+        string input, string instructions, JsonElement schema, CancellationToken cancellationToken) =>
+        statistics.MeasureAiAsync("OpenAI", () => SearchCoreAsync(input, instructions, schema, cancellationToken));
+
+    private async Task<WebSearchResponse> SearchCoreAsync(
         string input, string instructions, JsonElement schema, CancellationToken cancellationToken)
     {
         using var json = await SendAsync(new
@@ -74,7 +78,10 @@ public sealed class OpenAiResponsesClient(HttpClient httpClient, IOptions<AiOpti
         return new WebSearchResponse(ReadText(json), sources);
     }
 
-    private async Task<string> SendTextAsync<T>(T payload, CancellationToken cancellationToken)
+    private Task<string> SendTextAsync<T>(T payload, CancellationToken cancellationToken) =>
+        statistics.MeasureAiAsync("OpenAI", () => SendTextCoreAsync(payload, cancellationToken));
+
+    private async Task<string> SendTextCoreAsync<T>(T payload, CancellationToken cancellationToken)
     {
         using var json = await SendAsync(payload, cancellationToken);
         return ReadText(json);

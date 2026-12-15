@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, errorMessage } from './api'
 import { experienceLevels } from './SearchFilters'
 import GroupManagement from './GroupManagement'
+import AccountData from './AccountData'
 
 function ratingText(rating) {
   return [rating.pegi && `PEGI ${rating.pegi}`, `ESRB ${rating.esrb}`].filter(Boolean).join(' / ')
@@ -157,6 +158,7 @@ export default function Profile({ token, onUnauthorized, onSave }) {
         </form>
       )}
       {profile && <GroupManagement token={token} onUnauthorized={onUnauthorized} />}
+      {profile && <AccountData token={token} onSignOut={onUnauthorized} />}
     </section>
   )
 }

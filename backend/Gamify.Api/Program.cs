@@ -15,7 +15,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CatalogIndex>();
+builder.Services.AddScoped<RequestStatistics>();
+builder.Services.AddHostedService<StatisticsCleanup>();
 builder.Services.AddMemoryCache();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<RecommendationTickets>();
@@ -71,6 +75,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
     options.Events = new JwtBearerEvents
     {
+        OnChallenge = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api/admin/statistics"))
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            }
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async context =>
         {
             if (!JwtSessions.TryReadClaims(context.Principal, out var userId, out var sessionId))
@@ -118,7 +131,7 @@ builder.Services.AddRateLimiter(options =>
 
 var connectionString = builder.Configuration.GetConnectionString("Gamify")
     ?? throw new InvalidOperationException("The Gamify SQLite connection string is missing.");
-var sqlite = new SqliteConnectionStringBuilder(connectionString);
+var sqlite = new SqliteConnectionStringBuilder(connectionString) { ForeignKeys = true };
 if (sqlite.DataSource != ":memory:")
 {
     sqlite.DataSource = Path.GetFullPath(sqlite.DataSource, builder.Environment.ContentRootPath);
@@ -153,6 +166,7 @@ builder.Services.AddHttpClient<LocalGameRecommendations>(client =>
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 
 var app = builder.Build();
+_ = app.Services.GetRequiredService<CatalogIndex>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -161,6 +175,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseMiddleware<RequestStatisticsMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Gamify.Api.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -42,7 +43,7 @@ public sealed class SavedPlaylistsController(
             return NotFound();
 
         var games = JsonSerializer.Deserialize<SavedPlaylistGame[]>(playlist.GamesJson) ?? [];
-        return Ok(ToResponse(playlist, await RefreshPrices(games, cancellationToken)));
+        return Ok(await ToResponse(playlist, await RefreshPrices(games, cancellationToken), cancellationToken));
     }
 
     [HttpPost]
@@ -85,7 +86,7 @@ public sealed class SavedPlaylistsController(
         db.SavedPlaylists.Add(playlist);
         await db.SaveChangesAsync(cancellationToken);
 
-        return CreatedAtAction(nameof(Get), new { id = playlist.Id }, ToResponse(playlist, games));
+        return CreatedAtAction(nameof(Get), new { id = playlist.Id }, await ToResponse(playlist, games, cancellationToken));
     }
 
     [HttpPut("{id:int}")]
@@ -107,6 +108,33 @@ public sealed class SavedPlaylistsController(
         await db.SaveChangesAsync(cancellationToken);
 
         return Ok(new SavedPlaylistSummary(playlist.Id, playlist.Name, playlist.CreatedAt));
+    }
+
+    [HttpPost("{id:int}/share")]
+    public async Task<IActionResult> Share(int id, CancellationToken cancellationToken)
+    {
+        if (!JwtSessions.TryReadClaims(User, out var userId, out _))
+            return Unauthorized();
+
+        var owned = db.SavedPlaylists.Where(p => p.Id == id && p.UserId == userId);
+        // Concurrent requests must return the same link until the owner revokes it.
+        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        await owned.Where(p => p.ShareToken == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.ShareToken, token), cancellationToken);
+        var current = await owned.Select(p => p.ShareToken).SingleOrDefaultAsync(cancellationToken);
+        return current is null ? NotFound() : Ok(new { shareToken = current });
+    }
+
+    [HttpDelete("{id:int}/share")]
+    public async Task<IActionResult> RevokeShare(int id, CancellationToken cancellationToken)
+    {
+        if (!JwtSessions.TryReadClaims(User, out var userId, out _))
+            return Unauthorized();
+
+        var changed = await db.SavedPlaylists
+            .Where(p => p.Id == id && p.UserId == userId && p.ShareToken != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.ShareToken, (string?)null), cancellationToken);
+        return changed == 0 ? NotFound() : NoContent();
     }
 
     [HttpDelete("{id:int}/games/{gameId:int}")]
@@ -153,12 +181,15 @@ public sealed class SavedPlaylistsController(
             return game with { PriceCents = details?.PriceCents, CoverImageUrl = details?.CoverImageUrl ?? game.CoverImageUrl };
         }));
 
-    private static SavedPlaylistResponse ToResponse(SavedPlaylist playlist, SavedPlaylistGame[] games) =>
-        new(playlist.Id, playlist.Name, playlist.CreatedAt, games);
+    private async Task<SavedPlaylistResponse> ToResponse(SavedPlaylist playlist, SavedPlaylistGame[] games,
+        CancellationToken cancellationToken) =>
+        new(playlist.Id, playlist.Name, playlist.CreatedAt, games, playlist.ShareToken,
+            await Ratings.ForGames(db, tickets, playlist.UserId, games.Select(g => g.Title), cancellationToken));
 }
 
 public sealed record SavePlaylistRequest(string? Name, string? RecommendationToken);
 public sealed record RenamePlaylistRequest(string? Name);
 public sealed record SavedPlaylistSummary(int Id, string Name, DateTimeOffset CreatedAt);
 public sealed record SavedPlaylistResponse(
-    int Id, string Name, DateTimeOffset CreatedAt, SavedPlaylistGame[] Games);
+    int Id, string Name, DateTimeOffset CreatedAt, SavedPlaylistGame[] Games, string? ShareToken,
+    Dictionary<string, RatingView> Ratings);

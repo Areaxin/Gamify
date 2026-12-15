@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, errorMessage } from './api'
+import { api, apiBaseUrl, errorMessage } from './api'
 import PlaylistGames from './PlaylistGames'
 import StoreButton from './StoreButton'
 
@@ -39,6 +39,25 @@ export default function SavedPlaylists({ token, onUnauthorized }) {
     setBusy(true)
     try {
       setOpened(await api(`/api/saved-playlists/${id}`, { token }))
+    } catch (error) {
+      if (error.status === 401) onUnauthorized()
+      else setError(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function changeSharing(id, revoke) {
+    setError('')
+    setBusy(true)
+    try {
+      const result = await api(`/api/saved-playlists/${id}/share`, {
+        method: revoke ? 'DELETE' : 'POST',
+        token,
+      })
+      setOpened(current => current?.id === id
+        ? { ...current, shareToken: result?.shareToken ?? null }
+        : current)
     } catch (error) {
       if (error.status === 401) onUnauthorized()
       else setError(errorMessage(error))
@@ -160,10 +179,12 @@ export default function SavedPlaylists({ token, onUnauthorized }) {
               {opened?.id === playlist.id && (
                 <div className="opened-playlist">
                   <h3>{opened.name}</h3>
+                  <PlaylistSharing key={opened.shareToken} shareToken={opened.shareToken} busy={busy}
+                    onChange={revoke => changeSharing(playlist.id, revoke)} />
                   {opened.games.length === 0 ? (
                     <p className="field-note">Šiame grojaraštyje žaidimų nėra.</p>
                   ) : (
-                    <PlaylistGames games={opened.games}
+                    <PlaylistGames games={opened.games} ratings={opened.ratings} token={token} onUnauthorized={onUnauthorized}
                       renderAction={game => (
                         <>
                           <StoreButton game={game} token={token} />
@@ -186,5 +207,37 @@ export default function SavedPlaylists({ token, onUnauthorized }) {
         </ul>
       )}
     </section>
+  )
+}
+
+function PlaylistSharing({ shareToken, busy, onChange }) {
+  const [message, setMessage] = useState('')
+  const url = shareToken && new URL(`/share/${shareToken}`, apiBaseUrl).href
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setMessage('Nuoroda nukopijuota.')
+    } catch {
+      setMessage('Pažymėkite ir nukopijuokite nuorodą rankiniu būdu.')
+    }
+  }
+
+  return (
+    <div className="playlist-sharing">
+      <p className="field-note">Visi, turintys nuorodą, galės be registracijos matyti grojaraščio pavadinimą ir žaidimus. Redaguoti galėsite tik jūs.</p>
+      {url ? (
+        <>
+          <input aria-label="Bendrinimo nuoroda" readOnly value={url} onFocus={event => event.target.select()} />
+          <div className="playlist-actions">
+            <button type="button" disabled={busy} onClick={copyLink}>Kopijuoti nuorodą</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => onChange(true)}>Atšaukti nuorodą</button>
+          </div>
+          {message && <p role="status">{message}</p>}
+        </>
+      ) : (
+        <button type="button" disabled={busy} onClick={() => onChange(false)}>Sukurti bendrinimo nuorodą</button>
+      )}
+    </div>
   )
 }

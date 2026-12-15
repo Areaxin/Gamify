@@ -25,3 +25,11 @@ Groups are created and managed from **My Profile**. The creator is automatically
 Install [Ollama](https://ollama.com/download), start it on the API machine, and run `ollama pull qwen3.5:4b`. The API connects to the local service at `127.0.0.1:11434`. In Gamify, open **PSN rekomendacijos**, enter your PSN Online ID exactly as it appears on your profile, and choose **Gauti rekomendacijas**.
 
 Gamify reads up to five games by last-played date from the public [PS Playtime](https://psplaytime.com/) results page. The lookup needs internet access and publicly visible gaming history. The only profile information sent to PS Playtime is the Online ID. Successful lookups are cached for five minutes. Qwen runs locally, infers what play styles and modes are relevant from those games, and ranks up to four similar titles in the bundled PlayStation catalog. Each recommendation names the played game it is based on.
+
+## Local demo registration
+
+The local `http` launch profile enables `Demo__LocalAdminRegistration` for development on a trusted machine. In the Vite development app, click the controller next to **Registracija** five times to create a new administrator. Click the crown to cancel. The gesture is a UI shortcut. Anyone with local access can use this feature repeatedly. Set the flag to `false` on shared machines and never forward the demo ports. Production rejects demo registration.
+
+## Administrator statistics
+
+Apply the migrations with `dotnet ef database update --project backend/Gamify.Api`. Administrators can open `/admin/statistics` to view the last 15 minutes, hour, day or week. The dashboard refreshes every 60 seconds and on demand. HTTP totals cover API and public playlist requests, excluding preflight and statistics requests. HTTP errors include 4xx, 5xx and exceptions. AI statistics count individual Ollama and OpenAI calls, including failed attempts in the average duration. SQLite stores counts and summed durations per second and source. Hourly cleanup removes data older than seven days. The local PSN catalog sync builds the search index from the bundled catalog at API startup.

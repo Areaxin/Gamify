@@ -161,9 +161,14 @@ public sealed class RecommendationsController(
         if (recommendations.Length == 0)
             emptyMessage ??= "Nieko nerasta.";
 
+        var ratings = await Ratings.ForGames(db, tickets, userId, recommendations.Select(g => g.Title), cancellationToken);
+        if (!request.ForGroup)
+            recommendations = recommendations.OrderBy(g => ratings[g.Title].Score is <= 2).ToArray();
+
         return Ok(new
         {
             games = recommendations,
+            ratings,
             message = emptyMessage,
             blockingMembers,
             recommendationToken = recommendations.Length > 0 ? tickets.Create(userId, recommendations) : null

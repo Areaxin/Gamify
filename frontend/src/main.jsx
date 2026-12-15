@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Bookmark, Clock3, Gamepad2, LogOut, Search, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { Activity, Bookmark, Clock3, Gamepad2, LogOut, Search, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import AdminStatistics from './AdminStatistics'
+import DataNotice from './DataNotice'
 import AdminUsers from './AdminUsers'
 import AuthForm from './AuthForm'
 import Profile from './Profile'
@@ -22,6 +24,7 @@ const navigation = [
   { to: '/history', label: 'Užklausų istorija', icon: Clock3 },
   { to: '/profile', label: 'Mano profilis', icon: UserRound },
   { to: '/admin/users', label: 'Administravimas', icon: ShieldCheck, adminOnly: true },
+  { to: '/admin/statistics', label: 'Statistika', icon: Activity, adminOnly: true },
 ]
 
 function loadSession() {
@@ -154,6 +157,7 @@ function App() {
           ) : <p role="status">Tikrinama sesija…</p>
         ) : (
           <Routes>
+            <Route path="/privacy" element={<DataNotice signedIn={!!user} />} />
             <Route path="/" element={user ? (
               <Recommendations profile={user} token={session.token} onUnauthorized={clearSession}
                 text={searchText} setText={setSearchText} forGroup={forGroup}
@@ -171,6 +175,9 @@ function App() {
             <Route path="/history" element={user ? (
               <QueryHistory token={session.token} onUnauthorized={clearSession} onReuse={reuseQuery} />
             ) : <Navigate to="/login" replace />} />
+            <Route path="/admin/statistics" element={user?.isAdmin
+              ? <AdminStatistics token={session.token} />
+              : <p className="error" role="alert">403 · Statistiką gali peržiūrėti tik administratorius.</p>} />
             <Route path="/admin/users" element={user?.isAdmin ? (
               <AdminUsers token={session.token} currentEmail={user.email}
                 onUnauthorized={clearSession}

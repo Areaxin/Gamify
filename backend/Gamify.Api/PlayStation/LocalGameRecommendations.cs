@@ -7,7 +7,7 @@ namespace Gamify.Api.PlayStation;
 public sealed record LocalGameSuggestion(
     string Title, string[] Platforms, string? CoOpMode, string BasedOn, string Description, string CoverImageUrl);
 
-public sealed class LocalGameRecommendations(HttpClient client)
+public sealed class LocalGameRecommendations(HttpClient client, CatalogIndex catalog, RequestStatistics statistics)
 {
     public const string Model = "qwen3.5:4b";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -15,22 +15,21 @@ public sealed class LocalGameRecommendations(HttpClient client)
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
     private static readonly Regex NamePunctuation = new(@"[^\p{L}\p{Nd}]+", RegexOptions.CultureInvariant);
-    private static readonly Dictionary<string, CatalogGame> CatalogByTitle =
-        PlayStationCatalog.Games.ToDictionary(game => NormalizeTitle(game.Title), StringComparer.Ordinal);
-    private static readonly string[] GenreTags =
-        PlayStationCatalog.Games.SelectMany(game => game.Genres).Distinct().Order(StringComparer.Ordinal).ToArray();
+    private string[] GenreTags => catalog.Genres;
 
     public async Task<IReadOnlyList<LocalGameSuggestion>> GenerateAsync(
-        IReadOnlyList<PlayedGame> history, string console, CancellationToken cancellationToken)
+        IReadOnlyList<PlayedGame> history, string console, CancellationToken cancellationToken,
+        IReadOnlySet<string>? disliked = null)
     {
         var playedTitles = history.Select(game => NormalizeTitle(game.Title)).ToHashSet(StringComparer.Ordinal);
         var played = history.Select((game, index) => new PlayedTitle(index + 1, game.Title, game.Platform,
-            CatalogByTitle.GetValueOrDefault(NormalizeTitle(game.Title))?.Genres ?? [])).ToArray();
+            catalog.ByTitle.GetValueOrDefault(NormalizeTitle(game.Title))?.Genres ?? [])).ToArray();
         await ClassifyUnknownGamesAsync(played, cancellationToken);
 
-        var matches = PlayStationCatalog.Games
+        var matches = catalog.ByTitle.Values
             .Where(game => console == "PS5" || game.HasPs4Version)
             .Where(game => !playedTitles.Contains(NormalizeTitle(game.Title)))
+            .Where(game => disliked?.Contains(NormalizeTitle(game.Title)) != true)
             .Select(game => BestMatch(game, played))
             .OfType<GameMatch>()
             .OrderByDescending(match => match.Score)
@@ -166,7 +165,10 @@ public sealed class LocalGameRecommendations(HttpClient client)
         return best;
     }
 
-    private async Task<T> AskAsync<T>(string instructions, object input, object format, CancellationToken cancellationToken)
+    private Task<T> AskAsync<T>(string instructions, object input, object format, CancellationToken cancellationToken) =>
+        statistics.MeasureAiAsync("Ollama", () => SendAsync<T>(instructions, input, format, cancellationToken));
+
+    private async Task<T> SendAsync<T>(string instructions, object input, object format, CancellationToken cancellationToken)
     {
         var request = new
         {

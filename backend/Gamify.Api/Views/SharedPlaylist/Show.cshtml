@@ -1,0 +1,65 @@
+@model Gamify.Api.Controllers.PublicPlaylist
+<!doctype html>
+<html lang="lt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bendrinamas grojaraštis · Gamify</title>
+    <style>
+        body { margin: 0; background: #10131d; color: #f5f5fa; font: 1rem/1.5 system-ui, sans-serif; }
+        main { max-width: 68rem; margin: auto; padding: 2rem 5%; overflow-wrap: anywhere; }
+        header { display: flex; justify-content: space-between; align-items: center; color: #bc9af5;
+            border-bottom: 1px solid #343b50; padding-bottom: 1rem; font-size: 1.4rem; }
+        a { margin: auto 1rem 1rem; padding: .7rem; background: #bc9af5; color: #10131d;
+            border-radius: .55rem; font-weight: 700; text-align: center; text-decoration: none; }
+        a:hover, a:focus-visible { background: #d7bcff; }
+        ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+            gap: 1rem; list-style: none; padding: 0; }
+        li { display: flex; flex-direction: column; background: #191e2c; border: 1px solid #343b50; border-radius: .8rem; overflow: hidden; }
+        img { width: 100%; aspect-ratio: 16/8; object-fit: cover; }
+        h2 { font-size: 1.15rem; margin: 1rem; }
+        div { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 1rem 1rem; }
+        span { background: #292f43; padding: .2rem .55rem; border-radius: .4rem; font-size: .85rem; }
+    </style>
+</head>
+<body>
+<main>
+    <header><strong>Gamify</strong></header>
+    @if (Model is null)
+    {
+        <h1>404 · Grojaraštis nerastas</h1>
+        <p>Nuoroda neteisinga arba nebegalioja.</p>
+    }
+    else
+    {
+        <h1>@Model.Name</h1>
+        @if (Model.Games.Length == 0)
+        {
+            <p>Šiame grojaraštyje žaidimų nėra.</p>
+        }
+        <ul>
+        @foreach (var game in Model.Games)
+        {
+            <li>
+                @if (!string.IsNullOrWhiteSpace(game.Cover))
+                {
+                    <img src="@game.Cover" alt="" loading="lazy">
+                }
+                <h2>@game.Title</h2>
+                <div>
+                    @foreach (var platform in game.Platforms) { <span>@platform</span> }
+                    <span>@(game.MaxPlayers == 1 ? "1 žaidėjas" : $"Iki {game.MaxPlayers} žaidėjų")</span>
+                    @if (game.Pegi != null) { <span>PEGI @game.Pegi</span> }
+                    @if (game.Esrb != null) { <span>ESRB @game.Esrb</span> }
+                </div>
+                @if (game.Store is { } store)
+                {
+                    <a href="@store.Url" target="_blank" rel="noopener noreferrer">Atidaryti @store.Store ↗</a>
+                }
+            </li>
+        }
+        </ul>
+    }
+</main>
+</body>
+</html>

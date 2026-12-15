@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gamify.Api.PlayStation;
+using Gamify.Api.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -12,7 +14,7 @@ namespace Gamify.Api.Controllers;
 [EnableRateLimiting("psn")]
 [Route("api/psn")]
 public sealed partial class PsnController(
-    PsnHistoryClient psn, LocalGameRecommendations localAi) : ControllerBase
+    PsnHistoryClient psn, LocalGameRecommendations localAi, GamifyDbContext db, RecommendationTickets tickets) : ControllerBase
 {
     [HttpGet("history")]
     public async Task<IActionResult> History(string? onlineId, CancellationToken cancellationToken)
@@ -30,6 +32,7 @@ public sealed partial class PsnController(
     [HttpPost("recommendations")]
     public async Task<IActionResult> Recommendations(PsnRecommendationRequest request, CancellationToken cancellationToken)
     {
+        if (!JwtSessions.TryReadClaims(User, out var userId, out _)) return Unauthorized();
         if (request.Console is not (null or "PS4" or "PS5"))
             return BadRequest(new { message = "Pasirinkite PS4 arba PS5." });
 
@@ -41,8 +44,11 @@ public sealed partial class PsnController(
 
             var console = request.Console ?? (history.Games.Any(game => game.Platform == "PS5")
                 || !history.Games.Any(game => game.Platform == "PS4") ? "PS5" : "PS4");
-            var games = await localAi.GenerateAsync(history.Games, console, cancellationToken);
-            return Ok(new { model = LocalGameRecommendations.Model, games });
+            var disliked = await db.GameRatings.Where(r => r.UserId == userId && r.Score <= 2)
+                .Select(r => r.GameKey).ToHashSetAsync(cancellationToken);
+            var games = await localAi.GenerateAsync(history.Games, console, cancellationToken, disliked);
+            var ratings = await Ratings.ForGames(db, tickets, userId, games.Select(g => g.Title), cancellationToken);
+            return Ok(new { model = LocalGameRecommendations.Model, games, ratings });
         }
         catch (PsnHistoryException error)
         {

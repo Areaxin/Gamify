@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Text;
 using Gamify.Api.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,8 @@ namespace Gamify.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AuthController(GamifyDbContext db, JwtSessions jwt) : ControllerBase
+public sealed class AuthController(GamifyDbContext db, JwtSessions jwt, IWebHostEnvironment environment,
+    IConfiguration configuration) : ControllerBase
 {
     private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("gamify-login-check");
 
@@ -20,6 +22,9 @@ public sealed class AuthController(GamifyDbContext db, JwtSessions jwt) : Contro
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
+        if (request.LocalDemoAdmin && !CanRegisterLocalAdmin())
+            return StatusCode(403, new { message = "Administratorių galima registruoti tik vietinėje demonstracijoje." });
+
         var name = request.Name?.Trim() ?? "";
         var email = request.Email?.Trim() ?? "";
         if (name.Length is < 1 or > 80)
@@ -40,6 +45,7 @@ public sealed class AuthController(GamifyDbContext db, JwtSessions jwt) : Contro
             Name = name,
             Email = email,
             NormalizedEmail = normalizedEmail,
+            Role = request.LocalDemoAdmin ? "Administrator" : "User",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         });
 
@@ -92,12 +98,20 @@ public sealed class AuthController(GamifyDbContext db, JwtSessions jwt) : Contro
         return NoContent();
     }
 
+    // The local demo trusts the machine running both servers. The UI gesture is not authorization.
+    private bool CanRegisterLocalAdmin() =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("Demo:LocalAdminRegistration")
+        && HttpContext.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote)
+        && HttpContext.Connection.LocalIpAddress is { } local && IPAddress.IsLoopback(local)
+        && Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]"
+        && Request.Headers.Origin.ToString() is "http://localhost:5173" or "http://127.0.0.1:5173";
+
     private static bool IsValidEmail(string email) =>
         email.Length is > 0 and <= 254 && new EmailAddressAttribute().IsValid(email);
 
-    private static bool FitsBcrypt(string password) =>
+    internal static bool FitsBcrypt(string password) =>
         !password.Contains('\0') && Encoding.UTF8.GetByteCount(password) <= 72;
 }
 
-public sealed record RegisterRequest(string? Name, string? Email, string? Password);
+public sealed record RegisterRequest(string? Name, string? Email, string? Password, bool LocalDemoAdmin = false);
 public sealed record LoginRequest(string? Email, string? Password);

@@ -136,7 +136,18 @@ main {
 }
 
 .auth-panel { max-width: 27rem; margin: auto; }
+.auth-heading { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.25rem; }
+.auth-heading h1 { margin: 0; }
+.auth-heading .brand-icon { flex: none; padding: 0; touch-action: manipulation; }
+.auth-heading .brand-icon[aria-pressed=true] { background: #ffda7a; border-color: #ffda7a; color: #281f0b; }
 .profile-panel { max-width: 72rem; }
+.account-data { display: grid; gap: 1rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.account-data h2, .account-data p { margin: 0; }
+.account-data form { max-width: 38rem; padding: 1rem; border: 1px solid #a64c5b; border-radius: .75rem; }
+.account-data form strong { color: #ffabb7; }
+.privacy-policy { max-width: 48rem; margin: auto; line-height: 1.65; }
+.privacy-policy h2 { font-size: 1.15rem; margin: 1.6rem 0 .4rem; }
+.privacy-policy p { margin: .4rem 0 .9rem; }
 .profile-panel > form { max-width: 43rem; }
 h1, h2, h3 { line-height: 1.2; letter-spacing: -0.035em; }
 h1 { margin: 0 0 1.25rem; font-size: clamp(1.85rem, 3.2vw, 2.8rem); font-weight: 850; }
@@ -402,8 +413,39 @@ button.history-query, button.history-query:not(:disabled):hover {
 .playlist-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .opened-playlist { padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .opened-playlist h3 { margin: 0 0 0.75rem; }
+.playlist-sharing { display: grid; justify-items: start; gap: .65rem; margin-bottom: 1rem; }
+.playlist-sharing p { margin: 0; }
+.playlist-sharing input { width: 100%; min-width: 0; }
+.playlist-sharing [role="status"] { color: var(--mint); }
 
 .admin-users { max-width: 76rem; }
+.statistics { max-width: 72rem; }
+.stats-controls, .statistics h2, .stats-controls button { display: flex; align-items: center; gap: .6rem; }
+.stats-controls { flex-wrap: wrap; margin-bottom: 1.2rem; }
+.stats-controls select { width: auto; max-width: 100%; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.statistics article { padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: .85rem; }
+.statistics h2 { font-size: 1rem; margin: 0 0 .75rem; }
+.statistics svg { flex: none; }
+.statistics h2 svg { color: var(--accent); }
+.statistics article p { color: var(--muted); font-size: .9rem; margin: .4rem 0 0; }
+.stats-grid strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.stats-sync { margin: 1rem 0; }
+.stats-ok { color: var(--mint); }
+.stats-warning { color: #ff9aab; }
+.game-rating { width: 100%; border-top: 1px solid var(--border); padding-top: .6rem; overflow-wrap: anywhere; }
+.rating-stars { display: flex; margin: .15rem 0 .25rem; }
+.rating-stars button { display: grid; place-items: center; padding: 0; width: 2rem; min-height: 2rem;
+  color: #ffd477; background: transparent; border: 0; }
+.rating-stars button:not(:disabled):hover { background: #433948; color: #ffe4a8; }
+.game-rating form { gap: .4rem; }
+.game-rating form button { padding: .5rem .65rem; font-size: .85rem; }
+.game-rating textarea { font-size: .9rem; font-weight: 400; }
+.game-rating p, .recent-ratings p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.recent-ratings { margin: 1rem 0 0; padding: 0; list-style: none; }
+.recent-ratings li { border-top: 1px solid var(--border); padding: .75rem 0; overflow-wrap: anywhere; }
+.recent-ratings b { color: #ffd477; margin-left: .5rem; white-space: nowrap; }
+.recent-ratings time { display: block; font-size: .8rem; color: var(--muted); }
 .admin-users-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 0.75rem; }
 .admin-users table { width: 100%; border-collapse: collapse; background: var(--surface); text-align: left; }
 .admin-users th, .admin-users td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); }
