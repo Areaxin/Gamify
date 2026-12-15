@@ -1,8 +1,13 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Profile from '../../src/Profile'
 import { callsTo, jsonResponse, mockFetch, profile, profileOptions, requestBody } from './helpers'
+
+function renderProfile(onSave = vi.fn()) {
+  return render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={onSave} />, { wrapper: MemoryRouter })
+}
 
 function backend(update = request => jsonResponse(200, { ...profile, ...request.body, ageRating: profile.ageRating })) {
   return mockFetch(request => {
@@ -19,7 +24,7 @@ describe('TC-029 profilio peržiūra ir redagavimas', () => {
     const fetchMock = backend()
     const onSave = vi.fn()
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={onSave} />)
+    renderProfile(onSave)
 
     const name = await screen.findByLabelText('Vardas')
     await user.clear(name)
@@ -35,7 +40,7 @@ describe('TC-029 profilio peržiūra ir redagavimas', () => {
     backend(() => jsonResponse(400, { message: 'Įveskite vardą (iki 80 simbolių).' }))
     const onSave = vi.fn()
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={onSave} />)
+    renderProfile(onSave)
 
     await user.clear(await screen.findByLabelText('Vardas'))
     await user.click(screen.getByRole('button', { name: 'Išsaugoti' }))
@@ -49,7 +54,7 @@ describe('TC-030 platformų ir kompiuterio galimybių pasirinkimas', () => {
   it('TC-030 pasirinktos platformos ir PC lygis siunčiami išsaugoti', async () => {
     const fetchMock = backend()
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={vi.fn()} />)
+    renderProfile()
 
     await user.selectOptions(await screen.findByLabelText('PC specifikacijų lygis'), 'Aukštas')
     await user.click(screen.getByRole('checkbox', { name: 'PlayStation' }))
@@ -64,7 +69,7 @@ describe('TC-030 platformų ir kompiuterio galimybių pasirinkimas', () => {
   it('TC-030 PC lygio laukas rodomas tik pasirinkus PC platformą', async () => {
     backend()
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={vi.fn()} />)
+    renderProfile()
 
     expect(await screen.findByLabelText('PC specifikacijų lygis')).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'PC' }))
@@ -75,7 +80,7 @@ describe('TC-030 platformų ir kompiuterio galimybių pasirinkimas', () => {
   it('TC-030 nepasirinkus platformų rodomas pranešimas apie privalomą platformą', async () => {
     backend(() => jsonResponse(400, { message: 'Pasirinkite bent vieną platformą.' }))
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={vi.fn()} />)
+    renderProfile()
 
     await user.click(await screen.findByRole('checkbox', { name: 'PC' }))
     await user.click(screen.getByRole('checkbox', { name: 'Switch' }))
@@ -88,7 +93,7 @@ describe('TC-030 platformų ir kompiuterio galimybių pasirinkimas', () => {
 describe('TC-031 amžiaus apribojimai profilyje', () => {
   it('TC-031 išsaugotos gimimo datos pakeisti negalima ir rodomas leidžiamas reitingas', async () => {
     backend()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={vi.fn()} />)
+    renderProfile()
 
     expect(await screen.findByLabelText('Gimimo data')).toHaveAttribute('readonly')
     expect(screen.getByText('Leidžiamas amžiaus reitingas iki PEGI 18 / ESRB AO.')).toBeInTheDocument()
@@ -99,7 +104,7 @@ describe('TC-013 įvesties tikrinimas profilyje', () => {
   it('TC-013 netinkamas biudžetas atmetamas be užklausos serveriui', async () => {
     const fetchMock = backend()
     const user = userEvent.setup()
-    render(<Profile token="jwt" onUnauthorized={vi.fn()} onSave={vi.fn()} />)
+    renderProfile()
 
     await user.type(await screen.findByLabelText('Didžiausias biudžetas (€)'), '1000.5')
     await user.click(screen.getByRole('button', { name: 'Išsaugoti' }))

@@ -28,12 +28,16 @@ public sealed class RecommendationTestContext : IAsyncDisposable
         Db = db;
         _aiHttp = new HttpClient(OpenAi) { BaseAddress = new Uri("https://api.openai.com/v1/") };
         _storeHttp = new HttpClient(Stores);
-        Ai = new OpenAiResponsesClient(_aiHttp, Options.Create(new AiOptions { ApiKey = "test-key", Model = "test-model" }));
+        Statistics = new RequestStatistics(new DbContextOptionsBuilder<GamifyDbContext>()
+            .UseSqlite(connection).Options, TimeProvider.System, new ListLogger<RequestStatistics>());
+        Ai = new OpenAiResponsesClient(_aiHttp,
+            Options.Create(new AiOptions { ApiKey = "test-key", Model = "test-model" }), Statistics);
         StoreClient = new LiveStoreClient(_storeHttp);
         Tickets = new RecommendationTickets(new EphemeralDataProtectionProvider());
     }
 
     public GamifyDbContext Db { get; }
+    public RequestStatistics Statistics { get; }
     public FakeOpenAiHandler OpenAi { get; } = new();
     public FakeStoreHandler Stores { get; } = new();
     public OpenAiResponsesClient Ai { get; }

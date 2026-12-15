@@ -53,7 +53,7 @@ public sealed class TC012_IsorinioApiKlaidos
         await using var test = await Create();
         await test.AddUser(1, "Jonas", new DateOnly(1995, 1, 1), [1]);
         var unconfigured = new Gamify.Api.Ai.OpenAiResponsesClient(new HttpClient(),
-            Microsoft.Extensions.Options.Options.Create(new Gamify.Api.Ai.AiOptions()));
+            Microsoft.Extensions.Options.Options.Create(new Gamify.Api.Ai.AiOptions()), test.Statistics);
         var controller = new Gamify.Api.Controllers.RecommendationsController(test.Db, unconfigured,
             new LiveRecommendations(unconfigured, test.StoreClient, test.SearchLog), test.Tickets)
         {
