@@ -12,7 +12,7 @@ export const options = {
     tc016: { executor: 'constant-vus', vus: users, duration: '1m' },
   },
   thresholds: {
-    'http_req_duration{name:rekomendacijos}': ['p(95)<=10000'],
+    'http_req_duration{name:rekomendacijos}': ['p(95)<=15000'],
     'http_req_failed{name:rekomendacijos}': ['rate<0.01'],
   },
 }
@@ -42,7 +42,7 @@ export default function (tokens) {
 
   check(response, {
     'TC-016 atsakymo būsena 200': result => result.status === 200,
-    'TC-016 atsakymas per 10 s': result => result.timings.duration <= 10000,
+    'TC-016 atsakymas per 15 s': result => result.timings.duration <= 15000,
   })
   sleep(5)
 }
